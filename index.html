@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="SlouchIQ — Track playable golf, find your leaks, focus your practice">
+  <meta name="theme-color" content="#0a0f14">
+  <title>SlouchIQ — Golf Round Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" class="app">
+
+    <!-- HOME: Start Round -->
+    <section id="screen-home" class="screen screen--active" data-screen="home">
+      <header class="brand-header">
+        <div class="brand-mark">IQ</div>
+        <h1>SlouchIQ</h1>
+        <p class="brand-tagline">Playable golf in. Smart practice out.</p>
+      </header>
+
+      <div class="card card--highlight">
+        <h2>Start a Round</h2>
+        <p class="muted">Search a course & tees (OpenGolfAPI) — or enter manually below.</p>
+
+        <label class="field-label">
+          Search course
+          <input type="search" id="course-search-input" placeholder="Course name or city" autocomplete="off">
+        </label>
+        <ul id="course-search-results" class="search-results hidden"></ul>
+
+        <div id="selected-course-panel" class="selected-course hidden">
+          <p class="selected-course__name" id="selected-course-name"></p>
+          <label class="field-label">
+            Tees
+            <select id="tee-select">
+              <option value="">Loading tees…</option>
+            </select>
+          </label>
+          <div id="nine-side-row" class="hole-count-row hidden">
+            <button type="button" class="btn btn--outline nine-side-btn nine-side-btn--active" data-nine="front">Front 9</button>
+            <button type="button" class="btn btn--outline nine-side-btn" data-nine="back">Back 9</button>
+          </div>
+        </div>
+
+        <label class="field-label">
+          Or course name <span class="optional">(manual)</span>
+          <input type="text" id="course-name-manual" placeholder="e.g. Local muni">
+        </label>
+
+        <div class="hole-count-row">
+          <button type="button" class="btn btn--outline hole-count-btn hole-count-btn--active" data-holes="9">9 holes</button>
+          <button type="button" class="btn btn--outline hole-count-btn" data-holes="18">18 holes</button>
+        </div>
+        <button type="button" class="btn btn--primary btn--lg" id="btn-start-round">Start Round</button>
+        <p class="muted api-credit">Course data via <a href="https://opengolfapi.org" target="_blank" rel="noopener">OpenGolfAPI</a></p>
+      </div>
+
+      <div class="card" id="home-trends-preview">
+        <h3>Your trends</h3>
+        <p class="empty-state" id="home-trends-empty">Complete a round to see last 5 / 10 round trends.</p>
+        <div id="home-trends-content" class="hidden"></div>
+      </div>
+
+      <div class="card" id="home-last-result">
+        <h3>Last round focus</h3>
+        <p class="empty-state" id="home-last-empty">Your top 3 improvements appear here after each round.</p>
+        <div id="home-last-content" class="hidden"></div>
+      </div>
+    </section>
+
+    <!-- ACTIVE ROUND: hole-by-hole -->
+    <section id="screen-round" class="screen" data-screen="round">
+      <header class="round-header">
+        <button type="button" class="btn-icon" id="btn-round-exit" aria-label="Exit round">←</button>
+        <div class="round-header__center">
+          <span class="round-course" id="round-course-label">Round</span>
+          <span class="round-progress" id="round-hole-label">Hole 1 of 18</span>
+        </div>
+        <button type="button" class="btn-icon btn-icon--danger" id="btn-hole-pickup" title="Mark hole picked up">⏭</button>
+      </header>
+
+      <nav class="hole-nav-wrap" aria-label="Jump to hole">
+        <p class="hole-nav-label">Tap any hole</p>
+        <div id="hole-nav" class="hole-nav"></div>
+      </nav>
+
+      <div class="par-row">
+        <span class="field-label-inline">Par</span>
+        <div class="par-btns" id="par-selector">
+          <button type="button" class="par-btn" data-par="3">3</button>
+          <button type="button" class="par-btn par-btn--active" data-par="4">4</button>
+          <button type="button" class="par-btn" data-par="5">5</button>
+        </div>
+        <span id="par-api-hint" class="muted par-api-hint hidden">Par from scorecard</span>
+      </div>
+
+      <!-- Tee (hidden on Par 3) -->
+      <div class="card shot-section" id="section-tee">
+        <h3>Tee shot</h3>
+        <p class="section-hint">Distance vs your normal range · Playability of next shot</p>
+        <div class="vx-row">
+          <div class="vx-group">
+            <span class="vx-label">Distance</span>
+            <div class="vx-btns" data-field="teeDistance">
+              <button type="button" class="vx-btn vx-btn--check" data-val="true" aria-label="Distance good">✓</button>
+              <button type="button" class="vx-btn vx-btn--x" data-val="false" aria-label="Distance bad">✗</button>
+            </div>
+          </div>
+          <div class="vx-group">
+            <span class="vx-label">Playable</span>
+            <div class="vx-btns" data-field="teePlayability">
+              <button type="button" class="vx-btn vx-btn--check" data-val="true">✓</button>
+              <button type="button" class="vx-btn vx-btn--x" data-val="false">✗</button>
+            </div>
+          </div>
+        </div>
+        <div id="tee-distance-reasons" class="red-reasons hidden"></div>
+        <div id="tee-play-reasons" class="red-reasons hidden"></div>
+        <p class="range-hint muted" id="tee-range-hint">Set driver range in Clubs tab for distance checks.</p>
+      </div>
+
+      <!-- Approach -->
+      <div class="card shot-section" id="section-approach">
+        <h3>Approach</h3>
+        <p class="section-hint">Green or playable miss (~15–20 yd). Bunker / nasty short-sided = ✗</p>
+        <div class="vx-row vx-row--single">
+          <div class="vx-btns vx-btns--large" data-field="approach">
+            <button type="button" class="vx-btn vx-btn--check" data-val="true">✓ Playable</button>
+            <button type="button" class="vx-btn vx-btn--x" data-val="false">✗ Trouble</button>
+          </div>
+        </div>
+        <div id="approach-reasons" class="red-reasons hidden"></div>
+      </div>
+
+      <!-- Wedges -->
+      <div class="card shot-section">
+        <div class="section-head-row">
+          <h3>Wedge shots</h3>
+          <button type="button" class="btn btn--outline btn--sm" id="btn-add-wedge">+ Add wedge</button>
+        </div>
+        <p class="section-hint">✓ = inside 20 ft · ✗ = outside 20 ft (bunker escapes separate)</p>
+        <ul id="wedge-list" class="wedge-list"></ul>
+        <div id="wedge-reasons-host"></div>
+        <p class="muted empty-wedge" id="wedge-empty">No wedges this hole — tap + if you hit one.</p>
+      </div>
+
+      <!-- Putting -->
+      <div class="card shot-section">
+        <h3>Putting</h3>
+        <div class="putt-grid">
+          <div class="putt-stat">
+            <span class="putt-stat__label">Total putts</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-putt="total" data-delta="-1">−</button>
+              <span id="putt-total">2</span>
+              <button type="button" class="stepper-btn" data-putt="total" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="putt-stat">
+            <span class="putt-stat__label">3-putt?</span>
+            <button type="button" class="toggle-btn" id="toggle-three-putt">No</button>
+          </div>
+        </div>
+        <div class="make-rate-block">
+          <span class="putt-stat__label">3–6 ft putts this hole</span>
+          <p class="putt-hint muted">Made = holed one (max 1). Attempts = how many in this range.</p>
+          <div class="putt-line">
+            <span class="stepper-label">Made</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-putt="m36m" data-delta="-1">−</button>
+              <span id="putt-m36m">0</span>
+              <button type="button" class="stepper-btn" data-putt="m36m" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="putt-line">
+            <span class="stepper-label">Attempts</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-putt="m36a" data-delta="-1">−</button>
+              <span id="putt-m36a">0</span>
+              <button type="button" class="stepper-btn" data-putt="m36a" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="make-rate-block">
+          <span class="putt-stat__label">6–10 ft putts this hole</span>
+          <div class="putt-line">
+            <span class="stepper-label">Made</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-putt="m610m" data-delta="-1">−</button>
+              <span id="putt-m610m">0</span>
+              <button type="button" class="stepper-btn" data-putt="m610m" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="putt-line">
+            <span class="stepper-label">Attempts</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-putt="m610a" data-delta="-1">−</button>
+              <span id="putt-m610a">0</span>
+              <button type="button" class="stepper-btn" data-putt="m610a" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="round-footer">
+        <button type="button" class="btn btn--secondary" id="btn-prev-hole" disabled>Previous</button>
+        <button type="button" class="btn btn--primary" id="btn-next-hole">Next hole</button>
+      </footer>
+    </section>
+
+    <!-- POST-ROUND (~2 min) -->
+    <section id="screen-post" class="screen" data-screen="post">
+      <header class="screen-header screen-header--center">
+        <h2>Round wrap-up</h2>
+        <p class="subtitle">~2 minutes — strategic & mental check</p>
+      </header>
+
+      <div class="card">
+        <h3>Strategic mistakes</h3>
+        <p class="muted">Tap + each time it happened today</p>
+        <ul class="checklist" id="strategic-list"></ul>
+      </div>
+
+      <div class="card">
+        <h3>Mental game</h3>
+        <label class="field-label">
+          Overall mental score (1 = rough, 5 = dialed in)
+          <input type="range" id="mental-score" min="1" max="5" value="3">
+          <span class="range-value" id="mental-score-label">3</span>
+        </label>
+        <label class="field-label">
+          Blow-up mental holes (lost focus, rushed, bad mood)
+          <div class="stepper stepper--center">
+            <button type="button" class="stepper-btn" id="blowup-minus">−</button>
+            <span id="blowup-count">0</span>
+            <button type="button" class="stepper-btn" id="blowup-plus">+</button>
+          </div>
+        </label>
+      </div>
+
+      <div class="card hidden" id="red-summary-card">
+        <h3>Red shots this round</h3>
+        <p class="muted">Reasons you tagged on tee, approach & wedge</p>
+        <ul id="red-summary-list" class="red-summary-list"></ul>
+      </div>
+
+      <button type="button" class="btn btn--primary btn--lg" id="btn-finish-round">See my top 3 focuses</button>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="screen-results" class="screen" data-screen="results">
+      <header class="screen-header screen-header--center">
+        <h2>Your top 3 focuses</h2>
+        <p class="subtitle" id="results-subtitle">Based on today's round</p>
+      </header>
+      <div id="results-content"></div>
+      <div class="card" id="results-coach"></div>
+      <button type="button" class="btn btn--primary btn--lg" id="btn-results-home">Back to home</button>
+    </section>
+
+    <!-- MAIN TABS: History, Clubs -->
+    <section id="screen-main" class="screen screen--main" data-screen="main">
+      <div class="tab-panels">
+        <div id="panel-history" class="tab-panel tab-panel--active" data-panel="history">
+          <h2 class="panel-title">Round history</h2>
+          <div id="history-list"></div>
+          <div class="card" id="trends-card">
+            <h3>Trends — last 5 & 10 rounds</h3>
+            <div id="trends-content"></div>
+          </div>
+        </div>
+
+        <div id="panel-clubs" class="tab-panel" data-panel="clubs">
+          <h2 class="panel-title">Club distances</h2>
+          <p class="subtitle">Feeds tee distance checks (use a range, not one number)</p>
+          <form id="club-shot-form" class="card log-form">
+            <label>Distance (yards)
+              <input type="number" id="club-distance" min="1" max="400" placeholder="150">
+            </label>
+            <label>Club
+              <select id="club-select">
+                <option value="Driver">Driver</option>
+                <option value="3 Wood">3 Wood</option>
+                <option value="5 Wood">5 Wood</option>
+                <option value="4 Iron">4 Iron</option>
+                <option value="5 Iron">5 Iron</option>
+                <option value="6 Iron">6 Iron</option>
+                <option value="7 Iron">7 Iron</option>
+                <option value="8 Iron">8 Iron</option>
+                <option value="9 Iron">9 Iron</option>
+                <option value="PW">Pitching Wedge</option>
+                <option value="GW">Gap Wedge</option>
+                <option value="SW">Sand Wedge</option>
+                <option value="LW">Lob Wedge</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn--primary">Add shot</button>
+          </form>
+          <div class="card">
+            <h3>Your ranges</h3>
+            <div id="club-ranges"></div>
+          </div>
+          <div class="card">
+            <h3>Recent shots</h3>
+            <ul id="club-shot-list" class="history-list"></ul>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- Global nav (hidden during active round flow) -->
+  <nav id="global-nav" class="bottom-nav" aria-label="Main navigation">
+    <button type="button" class="bottom-nav__item bottom-nav__item--active" data-nav="home-main">
+      <span class="bottom-nav__icon">⛳</span>
+      <span>Home</span>
+    </button>
+    <button type="button" class="bottom-nav__item" data-nav="history">
+      <span class="bottom-nav__icon">📋</span>
+      <span>History</span>
+    </button>
+    <button type="button" class="bottom-nav__item" data-nav="clubs">
+      <span class="bottom-nav__icon">🏌️</span>
+      <span>Clubs</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/analysis.js"></script>
+  <script src="js/courses.js"></script>
+  <script src="js/round.js"></script>
+  <script src="js/clubs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
