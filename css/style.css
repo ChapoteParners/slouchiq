@@ -767,6 +767,274 @@ button { cursor: pointer; border: none; background: none; }
   pointer-events: none;
 }
 
+/* Phase A — Distance lab */
+.badge-beta {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  vertical-align: middle;
+  margin-left: 0.35rem;
+}
+
+.lab-gps-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lab-gps-note {
+  font-size: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.lab-schematic-card {
+  padding-bottom: 0.5rem;
+}
+
+.lab-schematic {
+  width: 100%;
+  max-width: 320px;
+  display: block;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+}
+
+.lab-dist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+}
+
+.lab-dist-cell {
+  background: var(--bg-elevated);
+  border-radius: 12px;
+  padding: 0.75rem;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+
+.lab-dist-cell--highlight {
+  border-color: rgba(91, 141, 239, 0.45);
+}
+
+.lab-dist-cell--pin {
+  grid-column: span 2;
+  border-color: rgba(45, 212, 160, 0.45);
+  background: rgba(45, 212, 160, 0.08);
+}
+
+.lab-dist-label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.lab-dist-val {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.lab-source {
+  font-size: 0.75rem;
+  margin-top: 0.65rem;
+  text-align: center;
+}
+
+.lab-pin-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lab-pin-btn--active {
+  border-color: var(--accent);
+  background: rgba(91, 141, 239, 0.15);
+  color: var(--accent);
+}
+
+.pilot-course-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.pilot-course-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0.75rem 1rem;
+}
+
+.pilot-course-btn .muted {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+/* v2 — hands-off round UI */
+.v2-hero {
+  text-align: center;
+  padding: 1.25rem 1rem;
+}
+
+.v2-status {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.v2-hero-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.v2-hero-yards {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1;
+  margin: 0.25rem 0;
+  color: var(--text);
+}
+
+.v2-fmb {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+}
+
+.v2-to-pin,
+.v2-last-carry {
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.v2-par-hint {
+  font-size: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.v2-walking {
+  text-align: center;
+  border-color: rgba(91, 141, 239, 0.35);
+}
+
+.v2-walking-pulse {
+  font-size: 1.1rem;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.club-picker-wrap {
+  padding-bottom: 1rem;
+}
+
+.club-picker-label {
+  font-size: 0.85rem;
+  margin-bottom: 0.65rem;
+}
+
+.club-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.club-chip {
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.club-chip--active {
+  border-color: var(--accent);
+  background: rgba(91, 141, 239, 0.2);
+  color: var(--accent);
+}
+
+.club-chip--putter {
+  border-color: rgba(45, 212, 160, 0.45);
+  flex: 1 1 100%;
+  padding: 0.65rem;
+  font-size: 0.9rem;
+}
+
+.club-chip--putter.club-chip--active {
+  background: rgba(45, 212, 160, 0.15);
+  color: var(--check);
+}
+
+.btn--hit {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.1rem;
+}
+
+.btn--hit:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.putt-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.putt-quick-btn {
+  min-height: 56px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.v2-play-label {
+  text-align: center;
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.round-footer--v2 {
+  justify-content: center;
+  padding-top: 0.5rem;
+}
+
+.report-card h3 {
+  font-size: 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.report-stat {
+  font-size: 0.95rem;
+  padding: 0.35rem 0;
+}
+
+.report-foot {
+  text-align: center;
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+}
+
 @media (min-width: 481px) {
   .app { box-shadow: 0 0 48px rgba(0, 0, 0, 0.45); }
 }

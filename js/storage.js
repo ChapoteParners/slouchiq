@@ -26,7 +26,8 @@ const SlouchStorage = {
     return {
       clubShots: [],
       rounds: [],
-      activeRound: null
+      activeRound: null,
+      lastClub: "Driver"
     };
   },
 

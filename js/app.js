@@ -17,7 +17,13 @@ const SlouchApp = {
     const data = SlouchStorage.load();
     if (data.activeRound) {
       if (confirm("Resume your in-progress round?")) {
-        SlouchRound.resume(data.activeRound);
+        if (data.activeRound.version === 2) {
+          ShotRound.resume(data.activeRound);
+        } else {
+          SlouchStorage.save({ activeRound: null });
+          this.showToast("Old round format cleared — start a new round");
+          return;
+        }
         this.showScreen("round");
       } else {
         SlouchStorage.save({ activeRound: null });
@@ -56,106 +62,66 @@ const SlouchApp = {
 
     document.getElementById("btn-start-round")?.addEventListener("click", () => this.handleStartRound());
 
+    document.getElementById("pilot-course-list")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pilot-id]");
+      if (!btn) return;
+      const course = CourseMaps.getCourse(btn.dataset.pilotId);
+      if (!course) return;
+      document.getElementById("course-search-input").value = "";
+      document.getElementById("course-search-results")?.classList.add("hidden");
+      document.getElementById("course-name-manual").value = course.name;
+      document.getElementById("selected-course-panel")?.classList.add("hidden");
+      this.selectedCourse = { id: btn.dataset.pilotId, name: course.name };
+      this.selectedCourseDetail = null;
+      const teeSelect = document.getElementById("tee-select");
+      if (teeSelect) {
+        const tee = course.defaultTeeName || "White";
+        teeSelect.innerHTML = `<option value="pilot" data-tee-name="${tee}" selected>${tee} tees (pilot map)</option>`;
+      }
+      document.getElementById("nine-side-row")?.classList.toggle("hidden", this.selectedHoles !== 9);
+      this.showToast(`${course.displayName || course.name} ready — tap Start Round`);
+    });
+
+    this.renderPilotCourses();
+
+    document.getElementById("btn-open-distance-lab")?.addEventListener("click", () => {
+      SlouchDistanceLab.init();
+      this.showScreen("distance-lab");
+    });
+
     document.getElementById("btn-round-exit")?.addEventListener("click", () => {
       if (confirm("Exit round? Progress is saved — you can resume later.")) {
+        ShotRound.stopWatch();
         this.showScreen("home");
       }
     });
 
-    document.getElementById("btn-hole-pickup")?.addEventListener("click", () => SlouchRound.markPickedUp());
+    document.getElementById("btn-v2-pickup")?.addEventListener("click", () => ShotRound.markPickedUp());
+    document.getElementById("btn-v2-pickup-header")?.addEventListener("click", () => ShotRound.markPickedUp());
 
     document.getElementById("hole-nav")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-hole-jump]");
-      if (btn) SlouchRound.goToHole(Number(btn.dataset.holeJump));
+      if (btn) ShotRound.goToHole(Number(btn.dataset.holeJump));
     });
 
-    document.querySelectorAll(".par-btn").forEach((btn) => {
-      btn.addEventListener("click", () => SlouchRound.setPar(Number(btn.dataset.par)));
+    document.getElementById("v2-club-picker")?.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-club]");
+      if (chip) ShotRound.selectClub(chip.dataset.club);
     });
 
-    document.querySelectorAll(".vx-btns[data-field]").forEach((group) => {
-      group.querySelectorAll(".vx-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          SlouchRound.setField(group.dataset.field, btn.dataset.val);
-        });
-      });
-    });
+    document.getElementById("btn-v2-hit")?.addEventListener("click", () => ShotRound.hit());
 
-    document.getElementById("screen-round")?.addEventListener("click", (e) => {
-      const reasonBtn = e.target.closest("[data-reason-id]");
-      if (!reasonBtn || reasonBtn.dataset.wedgeIndex != null) return;
-      SlouchRound.setRedReason(reasonBtn.dataset.reasonArea, reasonBtn.dataset.reasonId, null);
-    });
+    document.getElementById("v2-play-yes")?.addEventListener("click", () => ShotRound.setPlayable(true));
+    document.getElementById("v2-play-no")?.addEventListener("click", () => ShotRound.setPlayable(false));
 
-    document.getElementById("btn-add-wedge")?.addEventListener("click", () => SlouchRound.addWedge());
-
-    document.getElementById("wedge-list")?.addEventListener("click", (e) => {
-      const wedgeBtn = e.target.closest("[data-wedge]");
-      if (wedgeBtn) {
-        SlouchRound.setWedgeSuccess(Number(wedgeBtn.dataset.wedge), wedgeBtn.dataset.val === "true");
+    document.getElementById("v2-phase-green")?.addEventListener("click", (e) => {
+      const ap = e.target.closest("[data-approach-play]");
+      if (ap) {
+        ShotRound.setPlayable(ap.dataset.approachPlay === "true");
         return;
       }
-      const remove = e.target.closest("[data-remove-wedge]");
-      if (remove) SlouchRound.removeWedge(Number(remove.dataset.removeWedge));
-    });
-
-    document.getElementById("wedge-reasons-host")?.addEventListener("click", (e) => {
-      const reasonBtn = e.target.closest("[data-reason-id]");
-      if (reasonBtn) {
-        SlouchRound.setRedReason("wedge", reasonBtn.dataset.reasonId, Number(reasonBtn.dataset.wedgeIndex));
-      }
-    });
-
-    document.querySelectorAll(".stepper-btn[data-putt]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        SlouchRound.updatePutting(btn.dataset.putt, Number(btn.dataset.delta));
-      });
-    });
-
-    document.getElementById("toggle-three-putt")?.addEventListener("click", () => SlouchRound.toggleThreePutt());
-
-    document.getElementById("btn-prev-hole")?.addEventListener("click", () => SlouchRound.goPrev());
-    document.getElementById("btn-next-hole")?.addEventListener("click", () => SlouchRound.goNext());
-
-    document.getElementById("strategic-list")?.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-strategic]");
-      if (!btn) return;
-      const id = btn.dataset.strategic;
-      const delta = Number(btn.dataset.delta);
-      const pr = SlouchRound.round.postRound;
-      pr.strategic[id] = Math.max(0, (pr.strategic[id] || 0) + delta);
-      document.getElementById(`strat-${id}`).textContent = pr.strategic[id];
-      SlouchRound.persist();
-    });
-
-    document.getElementById("mental-score")?.addEventListener("input", (e) => {
-      SlouchRound.round.postRound.mentalScore = Number(e.target.value);
-      document.getElementById("mental-score-label").textContent = e.target.value;
-      SlouchRound.persist();
-    });
-
-    document.getElementById("blowup-minus")?.addEventListener("click", () => {
-      const pr = SlouchRound.round.postRound;
-      pr.blowUpHoles = Math.max(0, pr.blowUpHoles - 1);
-      document.getElementById("blowup-count").textContent = pr.blowUpHoles;
-      SlouchRound.persist();
-    });
-    document.getElementById("blowup-plus")?.addEventListener("click", () => {
-      SlouchRound.round.postRound.blowUpHoles++;
-      document.getElementById("blowup-count").textContent = SlouchRound.round.postRound.blowUpHoles;
-      SlouchRound.persist();
-    });
-
-    document.getElementById("btn-finish-round")?.addEventListener("click", () => {
-      const completed = SlouchRound.finishRound();
-      document.getElementById("results-content").innerHTML = SlouchAnalysis.renderResultsHTML(completed.analysis);
-      document.getElementById("results-coach").innerHTML = SlouchAnalysis.renderCoachHTML(completed.analysis);
-      const tee = completed.teeName ? ` · ${completed.teeName}` : "";
-      document.getElementById("results-subtitle").textContent = completed.courseName
-        ? `${completed.courseName}${tee} — ${this.formatDate(completed.completedAt)}`
-        : this.formatDate(completed.completedAt);
-      this.showScreen("results");
-      this.refreshHome();
+      const putt = e.target.closest("[data-putts]");
+      if (putt) ShotRound.setPutts(Number(putt.dataset.putts));
     });
 
     document.getElementById("btn-results-home")?.addEventListener("click", () => this.showScreen("home"));
@@ -228,6 +194,17 @@ const SlouchApp = {
     return String(s).replace(/"/g, "&quot;");
   },
 
+  renderPilotCourses() {
+    const el = document.getElementById("pilot-course-list");
+    if (!el) return;
+    el.innerHTML = CourseMaps.listPilotCourses()
+      .map(
+        (c) =>
+          `<button type="button" class="btn btn--outline pilot-course-btn" data-pilot-id="${this.escapeAttr(c.id)}">${c.name}<span class="muted">${c.city}</span></button>`
+      )
+      .join("");
+  },
+
   async selectCourse(courseId, courseName) {
     document.getElementById("course-search-results").classList.add("hidden");
     document.getElementById("course-search-input").value = courseName;
@@ -247,10 +224,7 @@ const SlouchApp = {
       ]);
       this.selectedCourse = { id: courseId, name: courseName };
       this.selectedCourseDetail = detail;
-      document.getElementById("nine-side-row")?.classList.toggle(
-        "hidden",
-        this.selectedHoles !== 9 || !detail.scorecard?.length
-      );
+      document.getElementById("nine-side-row")?.classList.toggle("hidden", this.selectedHoles !== 9);
 
       if (!tees.length) {
         teeSelect.innerHTML = '<option value="">No tees listed — par from scorecard if available</option>';
@@ -288,6 +262,24 @@ const SlouchApp = {
       courseInfo.teeId = teeOpt.value;
       courseInfo.teeName = teeOpt.dataset.teeName || teeOpt.textContent.split("·")[0].trim();
     }
+    if (!courseInfo.teeName) {
+      courseInfo.teeName = "White";
+    }
+
+    const mapId =
+      CourseMaps.resolveCourseId(courseInfo.courseId) ||
+      CourseMaps.resolveCourseId(manual) ||
+      CourseMaps.resolveCourseId(this.selectedCourse?.name);
+    if (mapId) {
+      courseInfo.courseId = mapId;
+      const mapped = CourseMaps.getCourse(mapId);
+      if (mapped && !courseInfo.displayName) {
+        courseInfo.displayName = mapped.name;
+      }
+      if (mapped?.defaultTeeName && !teeOpt?.value) {
+        courseInfo.teeName = mapped.defaultTeeName;
+      }
+    }
 
     if (this.selectedCourseDetail?.scorecard?.length) {
       holes = OpenGolfAPI.buildHolesFromScorecard(
@@ -295,6 +287,10 @@ const SlouchApp = {
         holeCount,
         this.nineSide
       );
+    }
+
+    if (!holes && mapId) {
+      holes = CourseMaps.buildHolesFromMap(mapId, holeCount, this.nineSide);
     }
 
     if (!holes) {
@@ -308,8 +304,20 @@ const SlouchApp = {
       courseInfo.displayName = this.selectedCourse.name;
     }
 
-    SlouchRound.start({ holeCount, courseInfo, holes });
+    ShotRound.start({ holeCount, courseInfo, holes });
     this.showScreen("round");
+  },
+
+  showShotResults(completed) {
+    const tee = completed.teeName ? ` · ${completed.teeName}` : "";
+    document.getElementById("results-subtitle").textContent = completed.courseName
+      ? `${completed.courseName}${tee} — ${this.formatDate(completed.completedAt)}`
+      : this.formatDate(completed.completedAt);
+    document.getElementById("results-content").innerHTML = ShotReport.renderHTML(
+      completed.report || ShotReport.analyze(completed)
+    );
+    this.showScreen("results");
+    this.refreshHome();
   },
 
   deleteRound(roundId) {
@@ -323,10 +331,9 @@ const SlouchApp = {
     document.querySelectorAll(".screen").forEach((s) => {
       s.classList.toggle("screen--active", s.dataset.screen === name);
     });
-    const hideNav = ["round", "post", "results"].includes(name);
+    const hideNav = ["round", "post", "results", "distance-lab"].includes(name);
     document.getElementById("global-nav")?.classList.toggle("bottom-nav--hidden", hideNav);
     if (name === "home") this.setNavActive("home-main");
-    if (name === "post") SlouchRound.buildPostRoundUI();
   },
 
   setNavActive(nav) {
@@ -335,35 +342,35 @@ const SlouchApp = {
     });
   },
 
-  showPostRound() {
-    this.showScreen("post");
-  },
-
   refreshHome() {
     const rounds = SlouchStorage.load().rounds || [];
     const last = rounds[rounds.length - 1];
 
     const lastEmpty = document.getElementById("home-last-empty");
     const lastContent = document.getElementById("home-last-content");
-    if (last?.analysis?.top3?.length) {
+    if (last?.version === 2 && last.report) {
+      lastEmpty.classList.add("hidden");
+      lastContent.classList.remove("hidden");
+      const p = last.report.putting;
+      lastContent.innerHTML = `<p><strong>${p.totalPutts}</strong> putts · <strong>${p.threePutts}</strong> three-putts</p><p class="muted">See History for full round report.</p>`;
+    } else if (last?.analysis?.top3?.length) {
       lastEmpty.classList.add("hidden");
       lastContent.classList.remove("hidden");
       lastContent.innerHTML = last.analysis.top3
-        .map((t, i) => `<p><strong>#${i + 1}</strong> ${t.label} <span class="muted">(${SLOUCH_DATA.categories[t.category]})</span></p>`)
+        .map((t, i) => `<p><strong>#${i + 1}</strong> ${t.label}</p>`)
         .join("");
     } else {
       lastEmpty?.classList.remove("hidden");
       lastContent?.classList.add("hidden");
     }
 
-    const t5 = SlouchAnalysis.computeTrends(rounds, 5);
-    const t10 = SlouchAnalysis.computeTrends(rounds, 10);
+    const v2rounds = rounds.filter((r) => r.version === 2);
     const trendsEmpty = document.getElementById("home-trends-empty");
     const trendsContent = document.getElementById("home-trends-content");
-    if (rounds.length >= 1) {
+    if (v2rounds.length >= 1) {
       trendsEmpty?.classList.add("hidden");
       trendsContent?.classList.remove("hidden");
-      trendsContent.innerHTML = SlouchAnalysis.renderTrendsHTML(t5, t10);
+      trendsContent.innerHTML = `<p>${v2rounds.length} shot-tracked round${v2rounds.length > 1 ? "s" : ""} logged.</p><p class="muted">Club averages build automatically from GPS shots.</p>`;
     } else {
       trendsEmpty?.classList.remove("hidden");
       trendsContent?.classList.add("hidden");
@@ -393,15 +400,18 @@ const SlouchApp = {
           <strong>${r.courseName || `${r.holeCount}-hole round`}${tee}</strong>
           <span class="muted">${this.formatDate(r.completedAt)}</span>
         </div>
-        <p class="muted">${r.analysis?.summaryLine || "Round logged"}</p>
+        <p class="muted">${r.version === 2 ? "Shot-tracked round" : r.analysis?.summaryLine || "Round logged"}</p>
         <button type="button" class="btn btn--outline btn--sm btn--danger-text" data-delete-round="${r.id}">Delete round</button>
       </div>`;
       })
       .join("");
 
-    const t5 = SlouchAnalysis.computeTrends(rounds, 5);
-    const t10 = SlouchAnalysis.computeTrends(rounds, 10);
-    trendsEl.innerHTML = SlouchAnalysis.renderTrendsHTML(t5, t10);
+    const v2rounds = rounds.filter((r) => r.version === 2);
+    if (v2rounds.length) {
+      trendsEl.innerHTML = `<p class="muted">${v2rounds.length} v2 round(s) — open a completed round on device for report details.</p>`;
+    } else {
+      trendsEl.innerHTML = '<p class="empty-state">Trends appear after your first round.</p>';
+    }
   },
 
   formatDate(iso) {

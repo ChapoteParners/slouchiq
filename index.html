@@ -19,7 +19,7 @@
       <header class="brand-header">
         <div class="brand-mark">IQ</div>
         <h1>SlouchIQ</h1>
-        <p class="brand-tagline">Playable golf in. Smart practice out.</p>
+        <p class="brand-tagline">Yards in. Smart report out.</p>
       </header>
 
       <div class="card card--highlight">
@@ -40,16 +40,20 @@
               <option value="">Loading tees…</option>
             </select>
           </label>
-          <div id="nine-side-row" class="hole-count-row hidden">
-            <button type="button" class="btn btn--outline nine-side-btn nine-side-btn--active" data-nine="front">Front 9</button>
-            <button type="button" class="btn btn--outline nine-side-btn" data-nine="back">Back 9</button>
-          </div>
         </div>
 
         <label class="field-label">
           Or course name <span class="optional">(manual)</span>
-          <input type="text" id="course-name-manual" placeholder="e.g. Local muni">
+          <input type="text" id="course-name-manual" placeholder="e.g. RTJ Gainesville">
         </label>
+
+        <p class="field-label">GPS pilot courses</p>
+        <div id="pilot-course-list" class="pilot-course-list"></div>
+
+        <div id="nine-side-row" class="hole-count-row hidden">
+          <button type="button" class="btn btn--outline nine-side-btn nine-side-btn--active" data-nine="front">Front 9</button>
+          <button type="button" class="btn btn--outline nine-side-btn" data-nine="back">Back 9</button>
+        </div>
 
         <div class="hole-count-row">
           <button type="button" class="btn btn--outline hole-count-btn hole-count-btn--active" data-holes="9">9 holes</button>
@@ -66,10 +70,94 @@
       </div>
 
       <div class="card" id="home-last-result">
-        <h3>Last round focus</h3>
-        <p class="empty-state" id="home-last-empty">Your top 3 improvements appear here after each round.</p>
+        <h3>Last round</h3>
+        <p class="empty-state" id="home-last-empty">Your round report summary appears here after each round.</p>
         <div id="home-last-content" class="hidden"></div>
       </div>
+
+      <div class="card card--highlight">
+        <h3>GPS distances <span class="badge-beta">Beta</span></h3>
+        <p class="muted">Phase A pilots — Grande Dunes & RTJ Gainesville. Test tee → ball GPS on course.</p>
+        <button type="button" class="btn btn--primary" id="btn-open-distance-lab">Open distance lab</button>
+      </div>
+    </section>
+
+    <!-- PHASE A: Distance lab (Carroll Valley pilot) -->
+    <section id="screen-distance-lab" class="screen" data-screen="distance-lab">
+      <header class="screen-header">
+        <h2>Distance lab</h2>
+        <p class="subtitle" id="lab-course-name">Grande Dunes Resort Club · Myrtle Beach</p>
+      </header>
+
+      <div class="card">
+        <label class="field-label">
+          Hole
+          <select id="lab-hole-select"></select>
+        </label>
+        <label class="field-label">
+          Tees
+          <select id="lab-tee-select">
+            <option value="White">White</option>
+            <option value="Blue">Blue</option>
+            <option value="Black">Black</option>
+            <option value="Gold">Gold</option>
+            <option value="Silver">Silver</option>
+            <option value="Red">Red</option>
+          </select>
+        </label>
+        <p class="muted" id="lab-hole-meta"></p>
+      </div>
+
+      <div class="card">
+        <h3>GPS capture</h3>
+        <p class="muted">At the tee box: save tee GPS. At your ball: save ball GPS.</p>
+        <div class="lab-gps-btns">
+          <button type="button" class="btn btn--primary" id="lab-btn-tee-gps">📍 Tee box GPS</button>
+          <button type="button" class="btn btn--outline" id="lab-btn-ball-gps">📍 Ball GPS</button>
+        </div>
+        <p class="muted lab-gps-note">Requires HTTPS (Netlify) and location permission on your phone.</p>
+      </div>
+
+      <div class="card lab-schematic-card">
+        <h3>Hole schematic</h3>
+        <canvas id="lab-schematic" class="lab-schematic" width="320" height="200" aria-label="Schematic hole with ball position"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Distances (yards)</h3>
+        <div class="lab-dist-grid">
+          <div class="lab-dist-cell"><span class="lab-dist-label">Front</span><span class="lab-dist-val" id="lab-dist-front">—</span></div>
+          <div class="lab-dist-cell lab-dist-cell--highlight"><span class="lab-dist-label">Center</span><span class="lab-dist-val" id="lab-dist-center">—</span></div>
+          <div class="lab-dist-cell"><span class="lab-dist-label">Back</span><span class="lab-dist-val" id="lab-dist-back">—</span></div>
+          <div class="lab-dist-cell lab-dist-cell--pin"><span class="lab-dist-label">To pin</span><span class="lab-dist-val" id="lab-dist-pin">—</span></div>
+        </div>
+        <p class="muted lab-source" id="lab-distance-source">Set tee GPS, then ball GPS</p>
+      </div>
+
+      <div class="card hidden" id="lab-pin-prompt">
+        <h3>Pin placement</h3>
+        <p class="muted">Confirm pin position (default center).</p>
+        <div class="lab-pin-row">
+          <button type="button" class="btn btn--outline lab-pin-btn" data-pin="front">Front</button>
+          <button type="button" class="btn btn--outline lab-pin-btn lab-pin-btn--active" data-pin="center">Center</button>
+          <button type="button" class="btn btn--outline lab-pin-btn" data-pin="back">Back</button>
+        </div>
+      </div>
+
+      <div class="card hidden" id="lab-early-pin-wrap">
+        <button type="button" class="btn btn--outline btn--sm" id="lab-btn-show-pin">I can see the pin</button>
+      </div>
+
+      <div class="card">
+        <h3>Rangefinder override</h3>
+        <label class="field-label">
+          Yards to pin (optional)
+          <input type="number" id="lab-manual-yds" min="1" max="600" placeholder="e.g. 161">
+        </label>
+        <button type="button" class="btn btn--outline btn--sm" id="lab-btn-clear-manual">Clear override</button>
+      </div>
+
+      <button type="button" class="btn btn--secondary btn--lg" id="lab-btn-back-home">Back to home</button>
     </section>
 
     <!-- ACTIVE ROUND: hole-by-hole -->
@@ -80,135 +168,68 @@
           <span class="round-course" id="round-course-label">Round</span>
           <span class="round-progress" id="round-hole-label">Hole 1 of 18</span>
         </div>
-        <button type="button" class="btn-icon btn-icon--danger" id="btn-hole-pickup" title="Mark hole picked up">⏭</button>
+        <button type="button" class="btn-icon btn-icon--danger" id="btn-v2-pickup-header" title="Pick up hole">⏭</button>
       </header>
 
       <nav class="hole-nav-wrap" aria-label="Jump to hole">
-        <p class="hole-nav-label">Tap any hole</p>
         <div id="hole-nav" class="hole-nav"></div>
       </nav>
 
-      <div class="par-row">
-        <span class="field-label-inline">Par</span>
-        <div class="par-btns" id="par-selector">
-          <button type="button" class="par-btn" data-par="3">3</button>
-          <button type="button" class="par-btn par-btn--active" data-par="4">4</button>
-          <button type="button" class="par-btn" data-par="5">5</button>
-        </div>
-        <span id="par-api-hint" class="muted par-api-hint hidden">Par from scorecard</span>
+      <div class="v2-hero card">
+        <p class="v2-status" id="v2-status">Select club · tap Hit</p>
+        <p class="v2-hero-label">Yards to center</p>
+        <p class="v2-hero-yards" id="v2-hero-yards">—</p>
+        <div class="v2-fmb hidden" id="v2-fmb"></div>
+        <p class="v2-to-pin muted" id="v2-to-pin"></p>
+        <p class="v2-last-carry muted hidden" id="v2-last-carry"></p>
+        <p class="muted v2-par-hint" id="v2-par-hint"></p>
       </div>
 
-      <!-- Tee (hidden on Par 3) -->
-      <div class="card shot-section" id="section-tee">
-        <h3>Tee shot</h3>
-        <p class="section-hint">Distance vs your normal range · Playability of next shot</p>
-        <div class="vx-row">
-          <div class="vx-group">
-            <span class="vx-label">Distance</span>
-            <div class="vx-btns" data-field="teeDistance">
-              <button type="button" class="vx-btn vx-btn--check" data-val="true" aria-label="Distance good">✓</button>
-              <button type="button" class="vx-btn vx-btn--x" data-val="false" aria-label="Distance bad">✗</button>
-            </div>
-          </div>
-          <div class="vx-group">
-            <span class="vx-label">Playable</span>
-            <div class="vx-btns" data-field="teePlayability">
-              <button type="button" class="vx-btn vx-btn--check" data-val="true">✓</button>
-              <button type="button" class="vx-btn vx-btn--x" data-val="false">✗</button>
-            </div>
-          </div>
-        </div>
-        <div id="tee-distance-reasons" class="red-reasons hidden"></div>
-        <div id="tee-play-reasons" class="red-reasons hidden"></div>
-        <p class="range-hint muted" id="tee-range-hint">Set driver range in Clubs tab for distance checks.</p>
+      <div id="v2-phase-walking" class="card v2-walking hidden">
+        <p class="v2-walking-pulse">📍 GPS tracking</p>
+        <p class="muted">Stop when you reach your ball — no tap needed.</p>
       </div>
 
-      <!-- Approach -->
-      <div class="card shot-section" id="section-approach">
-        <h3>Approach</h3>
-        <p class="section-hint">Green or playable miss (~15–20 yd). Bunker / nasty short-sided = ✗</p>
+      <div id="v2-phase-playability" class="card hidden">
+        <p class="v2-play-label" id="v2-playability-label">Playable?</p>
         <div class="vx-row vx-row--single">
-          <div class="vx-btns vx-btns--large" data-field="approach">
-            <button type="button" class="vx-btn vx-btn--check" data-val="true">✓ Playable</button>
-            <button type="button" class="vx-btn vx-btn--x" data-val="false">✗ Trouble</button>
-          </div>
-        </div>
-        <div id="approach-reasons" class="red-reasons hidden"></div>
-      </div>
-
-      <!-- Wedges -->
-      <div class="card shot-section">
-        <div class="section-head-row">
-          <h3>Wedge shots</h3>
-          <button type="button" class="btn btn--outline btn--sm" id="btn-add-wedge">+ Add wedge</button>
-        </div>
-        <p class="section-hint">✓ = inside 20 ft · ✗ = outside 20 ft (bunker escapes separate)</p>
-        <ul id="wedge-list" class="wedge-list"></ul>
-        <div id="wedge-reasons-host"></div>
-        <p class="muted empty-wedge" id="wedge-empty">No wedges this hole — tap + if you hit one.</p>
-      </div>
-
-      <!-- Putting -->
-      <div class="card shot-section">
-        <h3>Putting</h3>
-        <div class="putt-grid">
-          <div class="putt-stat">
-            <span class="putt-stat__label">Total putts</span>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" data-putt="total" data-delta="-1">−</button>
-              <span id="putt-total">2</span>
-              <button type="button" class="stepper-btn" data-putt="total" data-delta="1">+</button>
-            </div>
-          </div>
-          <div class="putt-stat">
-            <span class="putt-stat__label">3-putt?</span>
-            <button type="button" class="toggle-btn" id="toggle-three-putt">No</button>
-          </div>
-        </div>
-        <div class="make-rate-block">
-          <span class="putt-stat__label">3–6 ft putts this hole</span>
-          <p class="putt-hint muted">Made = holed one (max 1). Attempts = how many in this range.</p>
-          <div class="putt-line">
-            <span class="stepper-label">Made</span>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" data-putt="m36m" data-delta="-1">−</button>
-              <span id="putt-m36m">0</span>
-              <button type="button" class="stepper-btn" data-putt="m36m" data-delta="1">+</button>
-            </div>
-          </div>
-          <div class="putt-line">
-            <span class="stepper-label">Attempts</span>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" data-putt="m36a" data-delta="-1">−</button>
-              <span id="putt-m36a">0</span>
-              <button type="button" class="stepper-btn" data-putt="m36a" data-delta="1">+</button>
-            </div>
-          </div>
-        </div>
-        <div class="make-rate-block">
-          <span class="putt-stat__label">6–10 ft putts this hole</span>
-          <div class="putt-line">
-            <span class="stepper-label">Made</span>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" data-putt="m610m" data-delta="-1">−</button>
-              <span id="putt-m610m">0</span>
-              <button type="button" class="stepper-btn" data-putt="m610m" data-delta="1">+</button>
-            </div>
-          </div>
-          <div class="putt-line">
-            <span class="stepper-label">Attempts</span>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" data-putt="m610a" data-delta="-1">−</button>
-              <span id="putt-m610a">0</span>
-              <button type="button" class="stepper-btn" data-putt="m610a" data-delta="1">+</button>
-            </div>
+          <div class="vx-btns vx-btns--large">
+            <button type="button" class="vx-btn vx-btn--check" id="v2-play-yes">✓ Yes</button>
+            <button type="button" class="vx-btn vx-btn--x" id="v2-play-no">✗ No</button>
           </div>
         </div>
       </div>
 
-      <footer class="round-footer">
-        <button type="button" class="btn btn--secondary" id="btn-prev-hole" disabled>Previous</button>
-        <button type="button" class="btn btn--primary" id="btn-next-hole">Next hole</button>
+      <div id="v2-phase-ready">
+        <div class="club-picker-wrap card">
+          <p class="club-picker-label">Club <span class="muted">· tap Putter when on green</span></p>
+          <div class="club-picker" id="v2-club-picker"></div>
+          <button type="button" class="btn btn--primary btn--lg btn--hit" id="btn-v2-hit">Hit</button>
+        </div>
+      </div>
+
+      <div id="v2-phase-green" class="hidden">
+        <div id="v2-approach-play-row" class="card hidden">
+          <p class="v2-play-label">Approach — playable?</p>
+          <div class="vx-row vx-row--single">
+            <div class="vx-btns vx-btns--large">
+              <button type="button" class="vx-btn vx-btn--check" data-approach-play="true">✓ Yes</button>
+              <button type="button" class="vx-btn vx-btn--x" data-approach-play="false">✗ No</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="v2-putt-buttons">
+          <p class="v2-play-label">Putts this hole</p>
+          <div class="putt-quick-row">
+            <button type="button" class="btn btn--outline putt-quick-btn" data-putts="1">1</button>
+            <button type="button" class="btn btn--primary putt-quick-btn" data-putts="2">2</button>
+            <button type="button" class="btn btn--outline putt-quick-btn" data-putts="3">3+</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="round-footer round-footer--v2">
+        <button type="button" class="btn btn--outline btn--sm" id="btn-v2-pickup">Pick up hole</button>
       </footer>
     </section>
 
@@ -254,11 +275,10 @@
     <!-- RESULTS -->
     <section id="screen-results" class="screen" data-screen="results">
       <header class="screen-header screen-header--center">
-        <h2>Your top 3 focuses</h2>
+        <h2>Round report</h2>
         <p class="subtitle" id="results-subtitle">Based on today's round</p>
       </header>
       <div id="results-content"></div>
-      <div class="card" id="results-coach"></div>
       <button type="button" class="btn btn--primary btn--lg" id="btn-results-home">Back to home</button>
     </section>
 
@@ -337,6 +357,12 @@
   <script src="js/scoring.js"></script>
   <script src="js/analysis.js"></script>
   <script src="js/courses.js"></script>
+  <script src="js/geo.js"></script>
+  <script src="js/course-maps.js"></script>
+  <script src="js/distance.js"></script>
+  <script src="js/distance-lab.js"></script>
+  <script src="js/shot-report.js"></script>
+  <script src="js/shot-round.js"></script>
   <script src="js/round.js"></script>
   <script src="js/clubs.js"></script>
   <script src="js/app.js"></script>
